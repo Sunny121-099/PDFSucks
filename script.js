@@ -10,7 +10,7 @@ const TOOLS = {
     async run(files) {
       const out = await PDFDocument.create();
       for (const f of files) {
-        const src = await PDFDocument.load(await f.arrayBuffer());
+        const src = await PDFInterface.load(await f.arrayBuffer());
         const pages = await out.copyPages(src, src.getPageIndices());
         pages.forEach(p => out.addPage(p));
       }
@@ -24,10 +24,10 @@ const TOOLS = {
     options: '<label for="range">Pages to extract</label><input id="range" placeholder="e.g. 1-3, 5">',
     output: "extracted.pdf",
     async run(files) {
-      const src = await PDFDocument.load(await files[0].arrayBuffer());
+      const src = await PDFInterface.load(await files[0].arrayBuffer());
       const total = src.getPageCount();
       const idx = parseRange(document.getElementById("range").value, total);
-      const out = await PDFDocument.create();
+      const out = await PDFInterface.create();
       const pages = await out.copyPages(src, idx);
       pages.forEach(p => out.addPage(p));
       return out.save();
@@ -41,7 +41,7 @@ const TOOLS = {
     output: "rotated.pdf",
     async run(files) {
       const angle = parseInt(document.getElementById("angle").value, 10);
-      const doc = await PDFDocument.load(await files[0].arrayBuffer());
+      const doc = await PDFInterface.load(await files[0].arrayBuffer());
       doc.getPages().forEach(p => p.setRotation(degrees((p.getRotation().angle + angle) % 360)));
       return doc.save();
     }
@@ -52,7 +52,7 @@ const TOOLS = {
     accept: "image/jpeg,image/png", multiple: true, min: 1,
     options: "", output: "images.pdf",
     async run(files) {
-      const out = await PDFDocument.create();
+      const out = await PDFInterface.create();
       for (const f of files) {
         const bytes = await f.arrayBuffer();
         const img = f.type === "image/png" ? await out.embedPng(bytes) : await out.embedJpg(bytes);
@@ -89,14 +89,24 @@ function download(bytes, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const kb = n => (n / 1024 < 1024 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB");
+function kb(n) {
+  return n / 1024 < 1024 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB";
+}
 
 // ---------- UI ----------
 const $ = id => document.getElementById(id);
-const toolsEl = $("tools"), workspace = $("workspace"), filesEl = $("files");
-const input = $("file-input"), drop = $("drop"), runBtn = $("run"), statusEl = $("status");
-let current = null, files = [];
+const toolsEl = $("tools");
+const workspace = $("workspace");
+const input = $("file-input");
+const drop = $("drop");
+const runBtn = $("run");
+const statusEl = $("status");
+const filesEl = $("files");
 
+let current = null;
+let files = [];
+
+// Render tool buttons
 Object.entries(TOOLS).forEach(([key, t]) => {
   const b = document.createElement("button");
   b.className = "tool";
@@ -107,7 +117,6 @@ Object.entries(TOOLS).forEach(([key, t]) => {
 
 function openTool(key) {
   current = TOOLS[key];
-  files = [];
   $("tool-title").textContent = current.title;
   $("tool-help").textContent = current.help;
   $("options").innerHTML = current.options;
@@ -174,9 +183,12 @@ function setStatus(msg, type) {
   statusEl.className = type || "";
 }
 
+// Event listeners
 input.addEventListener("change", () => { addFiles(input.files); input.value = ""; });
+
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+
 drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
 
 runBtn.addEventListener("click", async () => {
