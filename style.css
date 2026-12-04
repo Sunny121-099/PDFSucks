@@ -115,6 +115,35 @@ body {
   margin: 0 auto;
 }
 
+.author-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  box-shadow: var(--shadow-sm);
+}
+
+.author-tag strong {
+  color: var(--text-main);
+}
+
+.heart-icon {
+  color: #e5322d;
+  display: inline-block;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+
 /* Main Container */
 .main-container {
   max-width: 1000px;
